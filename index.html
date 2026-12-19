@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BREWIT — Coffee Bean Shop Order Processing</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-brand">
+      <span class="brand-logo">BREWIT</span>
+      <span class="brand-subtitle">Order Processing &amp; Inventory</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('orders')">Orders</button>
+      <button class="tab-btn" onclick="switchTab('beans')">Bean Catalog</button>
+      <button class="tab-btn" onclick="switchTab('stock')">Stock Logs</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <section id="tab-orders" class="tab-panel active">
+      <div class="grid-2col">
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Create New Order</h2>
+          </div>
+          <form id="order-form" onsubmit="handleCreateOrder(event)">
+            <div class="form-group">
+              <label for="order-bean">Select Bean</label>
+              <select id="order-bean" onchange="updateOrderPreview()" required></select>
+              <small id="stock-hint" class="helper-text"></small>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="order-qty">Quantity (Bags)</label>
+                <input type="number" id="order-qty" min="1" value="1" oninput="updateOrderPreview()" required />
+              </div>
+              <div class="form-group">
+                <label for="order-total">Total Amount (PHP)</label>
+                <input type="text" id="order-total" readonly value="₱0" />
+              </div>
+            </div>
+
+            <hr class="divider" />
+            <h3 class="section-label">Customer Details</h3>
+
+            <div class="form-group">
+              <label for="cust-name">Customer Name</label>
+              <input type="text" id="cust-name" placeholder="e.g., Carlos Reyes" required />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="cust-phone">Phone Number</label>
+                <input type="text" id="cust-phone" placeholder="e.g., 09171234567" required />
+              </div>
+              <div class="form-group">
+                <label for="order-status">Initial Status</label>
+                <select id="order-status">
+                  <option value="Pending">Pending</option>
+                  <option value="Processing">Processing</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="cust-address">Delivery Address</label>
+              <input type="text" id="cust-address" placeholder="Street, Brgy, City" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Place Order</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Orders</h2>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Bean</th>
+                  <th>Quantity</th>
+                  <th>Total</th>
+                  <th>Order Status</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="tab-beans" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Bean Catalog</h2>
+          <button class="btn btn-primary" onclick="openBeanModal()">+ Add New Bean</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Bean ID</th>
+                <th>Bean Name</th>
+                <th>Roast Level</th>
+                <th>Weight (g)</th>
+                <th>Price</th>
+                <th>Stock Quantity</th>
+                <th>Availability</th>
+              </tr>
+            </thead>
+            <tbody id="beans-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-stock" class="tab-panel">
+      <div class="card mb-20">
+        <div class="card-header">
+          <h2>Adjust / Restock Inventory</h2>
+        </div>
+        <form id="restock-form" class="inline-form" onsubmit="handleRestock(event)">
+          <select id="restock-bean" required></select>
+          <input type="number" id="restock-qty" min="1" placeholder="Quantity to add" required />
+          <button type="submit" class="btn btn-primary">Add Stock</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Stock Logs</h2>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Bean ID</th>
+                <th>Bean Name</th>
+                <th>Change Type</th>
+                <th>Order #</th>
+                <th>Order Status</th>
+                <th>Previous Stock</th>
+                <th>Quantity Changed</th>
+                <th>New Stock</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="bean-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Add New Bean</h3>
+        <button class="btn-close" onclick="closeBeanModal()">&times;</button>
+      </div>
+      <form onsubmit="handleAddBean(event)">
+        <div class="form-group">
+          <label for="new-bean-name">Bean Name</label>
+          <input type="text" id="new-bean-name" placeholder="e.g., Sagada Arabica" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new-bean-roast">Roast Level</label>
+            <select id="new-bean-roast">
+              <option value="Light">Light</option>
+              <option value="Medium">Medium</option>
+              <option value="Dark">Dark</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="new-bean-weight">Weight (grams)</label>
+            <input type="number" id="new-bean-weight" value="250" min="1" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="new-bean-price">Price (PHP)</label>
+            <input type="number" id="new-bean-price" min="1" required />
+          </div>
+          <div class="form-group">
+            <label for="new-bean-stock">Initial Stock Quantity</label>
+            <input type="number" id="new-bean-stock" min="0" value="10" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeBeanModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bean</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // mongodb
+    let beans = [
+      { bean_id: 1, name: "Arabica", roast_level: "Light", weight_grams: 250, price: 479, stock_qty: 30, is_available: true },
+      { bean_id: 2, name: "Robusta", roast_level: "Dark", weight_grams: 250, price: 320, stock_qty: 18, is_available: true },
+      { bean_id: 3, name: "Liberica", roast_level: "Medium", weight_grams: 500, price: 650, stock_qty: 0, is_available: false }
+    ];
+
+    let orders = [];
+
+    let stockLogs = [];
+
+    function nowTimestamp() {
+      const d = new Date();
+      return d.toISOString().slice(0, 16).replace("T", " ");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add("active");
+      document.getElementById(`tab-${tab}`).classList.add("active");
+    }
+
+    function renderAll() {
+
+      const orderSelect = document.getElementById("order-bean");
+      const restockSelect = document.getElementById("restock-bean");
+      orderSelect.innerHTML = "";
+      restockSelect.innerHTML = "";
+
+      beans.forEach(b => {
+        if (b.is_available && b.stock_qty > 0) {
+          orderSelect.innerHTML += `<option value="${b.bean_id}">${b.name} (${b.roast_level}, ${b.weight_grams}g) — ₱${b.price}</option>`;
+        }
+        restockSelect.innerHTML += `<option value="${b.bean_id}">${b.name} (Current: ${b.stock_qty})</option>`;
+      });
+
+      if (!orderSelect.innerHTML) {
+        orderSelect.innerHTML = `<option value="">No beans available</option>`;
+      }
+
+      updateOrderPreview();
+
+      const beansTbody = document.getElementById("beans-tbody");
+      beansTbody.innerHTML = beans.map(b => `
+        <tr>
+          <td>${b.bean_id}</td>
+          <td><strong>${b.name}</strong></td>
+          <td>${b.roast_level}</td>
+          <td>${b.weight_grams}g</td>
+          <td>₱${b.price}</td>
+          <td>${b.stock_qty}</td>
+          <td>
+            <button class="badge ${b.is_available ? 'badge-green' : 'badge-red'}" onclick="toggleAvailability(${b.bean_id})">
+              ${b.is_available ? 'Available' : 'Out of Stock'}
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      const ordersTbody = document.getElementById("orders-tbody");
+      ordersTbody.innerHTML = orders.map((o, idx) => `
+        <tr>
+          <td><strong>${o.order_number}</strong></td>
+          <td>${o.customer.name}<br><small class="muted">${o.customer.phone}</small></td>
+          <td>${o.bean_name}</td>
+          <td>${o.quantity}</td>
+          <td>₱${o.quantity * o.unit_price}</td>
+          <td>
+            <select class="status-select" onchange="updateOrderStatus(${idx}, this.value)">
+              <option value="Pending" ${o.order_status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Processing" ${o.order_status === 'Processing' ? 'selected' : ''}>Processing</option>
+              <option value="Completed" ${o.order_status === 'Completed' ? 'selected' : ''}>Completed</option>
+              <option value="Cancelled" ${o.order_status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+            </select>
+          </td>
+        </tr>
+      `).join("");
+
+      const logsTbody = document.getElementById("logs-tbody");
+      logsTbody.innerHTML = stockLogs.map(l => `
+        <tr>
+          <td>${l.bean_id}</td>
+          <td>${l.bean_name}</td>
+          <td>${l.change_type}</td>
+          <td>${l.order_number || '-'}</td>
+          <td>${l.order_status || '-'}</td>
+          <td>${l.previous_stock}</td>
+          <td class="${l.quantity_changed >= 0 ? 'text-green' : 'text-red'}">
+            ${l.quantity_changed >= 0 ? '+' : ''}${l.quantity_changed}
+          </td>
+          <td><strong>${l.new_stock}</strong></td>
+          <td><small class="muted">${l.created_at}</small></td>
+        </tr>
+      `).join("");
+    }
+
+    function updateOrderPreview() {
+      const beanId = parseInt(document.getElementById("order-bean").value, 10);
+      const qty = parseInt(document.getElementById("order-qty").value, 10) || 0;
+      const bean = beans.find(b => b.bean_id === beanId);
+      const hint = document.getElementById("stock-hint");
+      const totalInput = document.getElementById("order-total");
+
+      if (!bean) {
+        hint.textContent = "Out of stock.";
+        totalInput.value = "₱0";
+        return;
+      }
+
+      hint.textContent = `Available stock: ${bean.stock_qty} bag(s)`;
+      totalInput.value = `₱${bean.price * qty}`;
+    }
+
+    function handleCreateOrder(e) {
+      e.preventDefault();
+      const beanId = parseInt(document.getElementById("order-bean").value, 10);
+      const qty = parseInt(document.getElementById("order-qty").value, 10);
+      const bean = beans.find(b => b.bean_id === beanId);
+
+      if (!bean || qty > bean.stock_qty) {
+        alert("Not enough stock available!");
+        return;
+      }
+
+      const prevStock = bean.stock_qty;
+      bean.stock_qty -= qty;
+      if (bean.stock_qty === 0) bean.is_available = false;
+
+      const orderNumber = `ORD-${String(orders.length + 1).padStart(3, "0")}`;
+      const orderStatus = document.getElementById("order-status").value;
+
+      orders.unshift({
+        order_number: orderNumber,
+        order_date: nowTimestamp().slice(0, 10),
+        order_status: orderStatus,
+        bean_id: bean.bean_id,
+        bean_name: bean.name,
+        quantity: qty,
+        unit_price: bean.price,
+        customer: {
+          name: document.getElementById("cust-name").value.trim(),
+          phone: document.getElementById("cust-phone").value.trim(),
+          address: document.getElementById("cust-address").value.trim()
+        }
+      });
+
+      stockLogs.unshift({
+        bean_id: bean.bean_id,
+        bean_name: bean.name,
+        change_type: "Order Deduction",
+        order_number: orderNumber,
+        order_status: orderStatus,
+        previous_stock: prevStock,
+        quantity_changed: -qty,
+        new_stock: bean.stock_qty,
+        created_at: nowTimestamp()
+      });
+
+      document.getElementById("order-form").reset();
+      renderAll();
+    }
+
+    function updateOrderStatus(idx, newStatus) {
+      const order = orders[idx];
+      const oldStatus = order.order_status;
+      if (oldStatus === newStatus) return;
+
+      const bean = beans.find(b => b.bean_id === order.bean_id);
+      if (bean && oldStatus !== "Cancelled" && newStatus === "Cancelled") {
+        const prevStock = bean.stock_qty;
+        bean.stock_qty += order.quantity;
+        bean.is_available = true;
+
+        stockLogs.unshift({
+          bean_id: bean.bean_id,
+          bean_name: bean.name,
+          change_type: "Order Cancelled (Restored)",
+          order_number: order.order_number,
+          order_status: newStatus,
+          previous_stock: prevStock,
+          quantity_changed: order.quantity,
+          new_stock: bean.stock_qty,
+          created_at: nowTimestamp()
+        });
+      }
+
+      order.order_status = newStatus;
+      renderAll();
+    }
+
+    function toggleAvailability(beanId) {
+      const bean = beans.find(b => b.bean_id === beanId);
+      if (!bean) return;
+      bean.is_available = !bean.is_available;
+      renderAll();
+    }
+
+    function handleRestock(e) {
+      e.preventDefault();
+      const beanId = parseInt(document.getElementById("restock-bean").value, 10);
+      const qty = parseInt(document.getElementById("restock-qty").value, 10);
+      const bean = beans.find(b => b.bean_id === beanId);
+      if (!bean || qty <= 0) return;
+
+      const prevStock = bean.stock_qty;
+      bean.stock_qty += qty;
+      bean.is_available = true;
+
+      stockLogs.unshift({
+        bean_id: bean.bean_id,
+        bean_name: bean.name,
+        change_type: "Restock",
+        order_number: "-",
+        order_status: "-",
+        previous_stock: prevStock,
+        quantity_changed: qty,
+        new_stock: bean.stock_qty,
+        created_at: nowTimestamp()
+      });
+
+      document.getElementById("restock-form").reset();
+      renderAll();
+    }
+
+    function openBeanModal() {
+      document.getElementById("bean-modal").classList.add("open");
+    }
+
+    function closeBeanModal() {
+      document.getElementById("bean-modal").classList.remove("open");
+    }
+
+    function handleAddBean(e) {
+      e.preventDefault();
+      const nextId = beans.length ? Math.max(...beans.map(b => b.bean_id)) + 1 : 1;
+      const stock = parseInt(document.getElementById("new-bean-stock").value, 10);
+
+      beans.push({
+        bean_id: nextId,
+        name: document.getElementById("new-bean-name").value.trim(),
+        roast_level: document.getElementById("new-bean-roast").value,
+        weight_grams: parseInt(document.getElementById("new-bean-weight").value, 10),
+        price: parseInt(document.getElementById("new-bean-price").value, 10),
+        stock_qty: stock,
+        is_available: stock > 0
+      });
+
+      closeBeanModal();
+      e.target.reset();
+      renderAll();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
